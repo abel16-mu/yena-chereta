@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="የኔ ጨረታ" />
+  <title>የኔ ጨረታ App</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Ethiopic:wght@400;600;700;800&display=swap');
+    body {
+      font-family: 'Noto Sans Ethiopic', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      background-color: #f1f5f9;
+      padding-bottom: 84px;
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased select-none">
+
+  <!-- Top App Bar -->
+  <header class="sticky top-0 z-40 bg-slate-900 text-white shadow-md px-4 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-xl bg-amber-500 text-slate-950 font-extrabold flex items-center justify-center text-lg shadow">
+        🏆
+      </div>
+      <div>
+        <h1 id="appTitle" class="font-extrabold text-base leading-tight tracking-tight">የኔ ጨረታ</h1>
+        <p class="text-[11px] text-amber-400 font-semibold">ዝቅተኛው ልዩ ጨረታ (App)</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <button onclick="renameSite()" class="bg-slate-800 hover:bg-slate-700 text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-slate-700">
+        ✏️ ስም ቀይር
+      </button>
+      <button id="installBtn" onclick="installAppPrompt()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold px-3 py-1.5 rounded-lg shadow">
+        📲 አፑን ጫን
+      </button>
+    </div>
+  </header>
+
+  <!-- Telebirr Quick Banner -->
+  <div class="bg-emerald-600 text-white px-4 py-2 text-xs flex items-center justify-between">
+    <span>💳 የመክፈያ Telebirr: <strong id="bannerTelebirr" class="font-mono text-sm">0944082554</strong></span>
+    <button onclick="copyTelebirr()" class="bg-white/20 hover:bg-white/30 px-2.5 py-0.5 rounded font-bold">
+      📋 ቅዳ
+    </button>
+  </div>
+
+  <!-- TAB 1: AUCTIONS -->
+  <main id="tab-auctions" class="max-w-lg mx-auto p-4 space-y-4">
+    <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3 text-xs text-amber-900 leading-relaxed">
+      <strong>💡 ህጉ ቀላል ነው፦</strong> ማንም ሰው ያልመረጠውን <strong>ዝቅተኛ ብር</strong> ይምረጡ። ሌላ ሰው ቀድሞ የመረጠውን ዋጋ ካስገቡ ወዲያውኑ <strong>«ተመርጧል»</strong> ተብሎ ይሰረዛል!
+    </div>
+    <div id="itemsContainer" class="space-y-4"></div>
+  </main>
+
+  <!-- TAB 2: MY BIDS -->
+  <main id="tab-mybids" class="hidden max-w-lg mx-auto p-4 space-y-4">
+    <div class="flex items-center justify-between">
+      <h2 class="text-lg font-extrabold text-slate-900">📋 የኔ የጨረታ ምርጫዎች</h2>
+      <span id="myBidsCount" class="text-xs bg-slate-200 text-slate-700 font-bold px-2.5 py-1 rounded-full">0 ምርጫ</span>
+    </div>
+    <div id="myBidsContainer" class="space-y-3"></div>
+  </main>
+
+  <!-- TAB 3: ADMIN DASHBOARD -->
+  <main id="tab-admin" class="hidden max-w-lg mx-auto p-4 space-y-5">
+    <div id="adminLock" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 text-center space-y-4">
+      <div class="w-14 h-14 mx-auto rounded-2xl bg-slate-900 text-amber-400 flex items-center justify-center text-2xl">🔐</div>
+      <div>
+        <h2 class="text-lg font-extrabold text-slate-900">የባለቤት መቆጣጠሪያ (Admin)</h2>
+        <p class="text-xs text-slate-500 mt-1">የባለቤት PIN ኮድ ያስገቡ (ነባሪ PIN: <strong>1234</strong>)</p>
+      </div>
+      <input id="adminPinInput" type="password" inputmode="numeric" maxlength="6" placeholder="••••"
+        class="w-40 mx-auto block text-center text-2xl tracking-widest font-bold border border-slate-300 rounded-xl py-2.5 focus:outline-none focus:border-amber-500" />
+      <button onclick="unlockAdmin()" class="w-full bg-slate-900 text-white font-bold py-3 rounded-xl hover:bg-slate-800">
+        ግባ (Unlock)
+      </button>
+    </div>
+
+    <div id="adminPanel" class="hidden space-y-5">
+      <div class="grid grid-cols-2 gap-3">
+        <div class="bg-emerald-600 text-white rounded-2xl p-4 shadow-sm">
+          <p class="text-xs opacity-90">ጠቅላላ የተሰበሰበ ገቢ</p>
+          <p id="statRevenue" class="text-2xl font-extrabold mt-1">0 ብር</p>
+        </div>
+        <div class="bg-slate-900 text-white rounded-2xl p-4 shadow-sm">
+          <p class="text-xs text-slate-300">ጠቅላላ ተጫራቾች</p>
+          <p id="statTotalBids" class="text-2xl font-extrabold text-amber-400 mt-1">0</p>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+        <h3 class="font-extrabold text-sm text-slate-900">💳 የመክፈያ Telebirr አካውንት</h3>
+        <div class="flex gap-2">
+          <input id="adminTelebirrInput" type="tel" value="0944082554"
+            class="flex-1 border border-slate-300 rounded-xl px-3 py-2 text-sm font-mono font-bold" />
+          <button onclick="updateTelebirr()" class="bg-emerald-600 text-white text-xs font-bold px-4 py-2 rounded-xl">
+            አስቀምጥ
+          </button>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+        <h3 class="font-extrabold text-base text-slate-900">➕ አዲስ ዕቃ ለጥፍ</h3>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">የዕቃው ስም</label>
+          <input id="newItemName" type="text" placeholder="ለምሳሌ፦ Samsung Galaxy S24 Ultra"
+            class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">የገበያ ዋጋ (ብር)</label>
+            <input id="newItemMarketPrice" type="number" placeholder="85000"
+              class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-emerald-700 mb-1">የመግቢያ ዋጋ (ብር)</label>
+            <input id="newItemEntryFee" type="number" placeholder="10"
+              class="w-full border-2 border-emerald-400 rounded-xl px-3 py-2 text-sm font-bold" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">ፎቶ ይምረጡ (ከስልክ ወይም ሊንክ)</label>
+          <input id="newItemFile" type="file" accept="image/*" class="w-full text-xs text-slate-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-slate-100 file:font-bold" />
+          <input id="newItemImgUrl" type="url" placeholder="ወይም የፎቶ ሊንክ (https://...)"
+            class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs mt-1.5" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">የጨረታው ቆይታ (ቀን፣ ሰዓት፣ ደቂቃ)</label>
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <input id="newItemDays" type="number" min="0" value="1" class="w-full border border-slate-300 rounded-xl px-2 py-2 text-sm text-center font-bold" />
+              <span class="block text-[10px] text-center text-slate-500 mt-0.5">ቀን (Days)</span>
+            </div>
+            <div>
+              <input id="newItemHours" type="number" min="0" max="23" value="6" class="w-full border border-slate-300 rounded-xl px-2 py-2 text-sm text-center font-bold" />
+              <span class="block text-[10px] text-center text-slate-500 mt-0.5">ሰዓት (Hours)</span>
+            </div>
+            <div>
+              <input id="newItemMins" type="number" min="0" max="59" value="30" class="w-full border border-slate-300 rounded-xl px-2 py-2 text-sm text-center font-bold" />
+              <span class="block text-[10px] text-center text-slate-500 mt-0.5">ደቂቃ (Mins)</span>
+            </div>
+          </div>
+        </div>
+
+        <button onclick="addNewItem()" class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold py-3 rounded-xl shadow">
+          🚀 ዕቃውን ለጥፍ
+        </button>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+        <h3 class="font-extrabold text-sm text-slate-900">📦 የተለጠፉ ዕቃዎች እና የአሸናፊ ሁኔታ</h3>
+        <div id="adminItemsList" class="space-y-3"></div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="font-extrabold text-sm text-slate-900">🕵️‍♂️ የሁሉም ተጫራቾች ምርጫ ዝርዝር</h3>
+          <button onclick="clearAllData()" class="text-[11px] text-red-600 font-bold underline">ዳታ አጽዳ</button>
+        </div>
+        <div id="adminBidsLog" class="space-y-2 max-h-96 overflow-y-auto"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- BID MODAL -->
+  <div id="bidModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 space-y-4 shadow-2xl max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 id="modalItemTitle" class="font-extrabold text-base text-slate-900">ዕቃ</h3>
+        <button onclick="closeBidModal()" class="w-8 h-8 rounded-full bg-slate-100 font-bold text-slate-600">✕</button>
+      </div>
+
+      <div class="bg-emerald-50 border-2 border-emerald-500 rounded-2xl p-3.5 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-extrabold text-emerald-900">1. የመግቢያ ክፍያ በ Telebirr ይላኩ</span>
+          <span id="modalEntryFeeBadge" class="bg-emerald-600 text-white text-xs font-extrabold px-2.5 py-0.5 rounded-full">10 ብር</span>
+        </div>
+        <div class="flex items-center justify-between bg-white rounded-xl px-3 py-2 border border-emerald-200">
+          <div>
+            <p class="text-[10px] text-slate-500">የባለቤቱ Telebirr ቁጥር</p>
+            <p id="modalTelebirrNum" class="font-mono font-extrabold text-base text-slate-900">0944082554</p>
+          </div>
+          <button onclick="copyTelebirr()" class="bg-emerald-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg">
+            📋 ቁጥሩን ቅዳ
+          </button>
+        </div>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">ሙሉ ስምዎ</label>
+          <input id="bidderName" type="text" placeholder="ስምዎን ያስገቡ" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">ስልክ ቁጥርዎ (የከፈሉበት)</label>
+          <input id="bidderPhone" type="tel" placeholder="09..." class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-mono" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-amber-700 mb-1">2. የሚመርጡት ዝቅተኛ ልዩ ዋጋ (በብር)</label>
+          <input id="bidAmount" type="number" min="1" step="1" placeholder="ለምሳሌ፦ 3"
+            class="w-full border-2 border-amber-500 rounded-xl px-3 py-3 text-lg font-extrabold text-slate-900" />
+        </div>
+      </div>
+
+      <div id="bidResultBox" class="hidden rounded-2xl p-3.5 text-sm font-bold"></div>
+
+      <button onclick="submitBid()" class="w-full bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold py-3.5 rounded-xl text-base shadow-lg">
+        ✅ ክፍያ ፈጽሜያለሁ — ዋጋዬን አስገባ
+      </button>
+    </div>
+  </div>
+
+  <!-- BOTTOM NAVIGATION BAR -->
+  <nav class="fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200 shadow-lg flex justify-around items-center h-16 max-w-lg mx-auto">
+    <button onclick="switchTab('auctions')" id="nav-auctions" class="flex-1 flex flex-col items-center justify-center text-amber-600 font-extrabold text-xs gap-0.5">
+      <span class="text-xl">🏠</span>
+      <span>ጨረታዎች</span>
+    </button>
+    <button onclick="switchTab('mybids')" id="nav-mybids" class="flex-1 flex flex-col items-center justify-center text-slate-400 font-bold text-xs gap-0.5">
+      <span class="text-xl">📋</span>
+      <span>የኔ ምርጫዎች</span>
+    </button>
+    <button onclick="switchTab('admin')" id="nav-admin" class="flex-1 flex flex-col items-center justify-center text-slate-400 font-bold text-xs gap-0.5">
+      <span class="text-xl">🔐</span>
+      <span>ባለቤት (Admin)</span>
+    </button>
+  </nav>
+
+  <script>
+    let deferredPrompt = null;
+
+    function isStandaloneMode() {
+      return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    }
+
+    function updateInstallButtonState() {
+      const btn = document.getElementById('installBtn');
+      if (!btn) return;
+      if (isStandaloneMode()) {
+        btn.textContent = '✅ ተጭኗል';
+      } else {
+        btn.textContent = '📲 አፑን ጫን';
+      }
+    }
+
+    (function setupPWA() {
+      const basePath = window.location.pathname.endsWith('/')
+        ? window.location.pathname
+        : window.location.pathname.substring(0, window.location.pathname.lastIndexOf('/') + 1) || '/';
+
+      const manifest = {
+        name: "የኔ ጨረታ - Lowest Unique Bid",
+        short_name: "የኔ ጨረታ",
+        id: basePath,
+        start_url: basePath,
+        scope: basePath,
+        display: "standalone",
+        background_color: "#0f172a",
+        theme_color: "#0f172a",
+        icons: [
+          {
+            src: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23f59e0b'/><text x='50' y='68' font-size='55' text-anchor='middle'>🏆</text></svg>",
+            sizes: "192x192",
+            type: "image/svg+xml",
+            purpose: "any"
+          },
+          {
+            src: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23f59e0b'/><text x='50' y='68' font-size='55' text-anchor='middle'>🏆</text></svg>",
+            sizes: "512x512",
+            type: "image/svg+xml",
+            purpose: "any maskable"
+          }
+        ]
+      };
+      const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+      const link = document.createElement('link');
+      link.rel = 'manifest';
+      link.href = URL.createObjectURL(blob);
+      document.head.appendChild(link);
+    })();
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      updateInstallButtonState();
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredPrompt = null;
+      updateInstallButtonState();
+    });
+
+    if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
+      const swCode = `
+        const CACHE_NAME = 'yekinash-lub-v4';
+        self.addEventListener('install', (e) => {
+          self.skipWaiting();
+        });
+        self.addEventListener('activate', (e) => {
+          e.waitUntil(
+            caches.keys().then((keys) => Promise.all(
+              keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))
+            )).then(() => self.clients.claim())
+          );
+        });
+        self.addEventListener('fetch', (e) => {
+          if (e.request.method !== 'GET') return;
+          e.respondWith(
+            fetch(e.request)
+              .then((res) => {
+                const clone = res.clone();
+                caches.open(CACHE_NAME).then((cache) => cache.put(e.request, clone)).catch(() => {});
+                return res;
+              })
+              .catch(() => caches.match(e.request))
+          );
+        });
+      `;
+      const swBlob = new Blob([swCode], { type: 'application/javascript' });
+      navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
+    }
+
+    async function installAppPrompt() {
+      if (isStandaloneMode()) {
+        alert("አፑ አስቀድሞ በስልክዎ ላይ እንደ አፕ ተጭኗል።");
+        return;
+      }
+
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        const choice = await deferredPrompt.userChoice;
+        if (choice && choice.outcome === 'accepted') {
+          deferredPrompt = null;
+        }
+        updateInstallButtonState();
+        return;
+      }
+
+      if (window.location.protocol !== 'https:' && window.location.hostname !== 'localhost') {
+        alert("ይህ ገጽ ከስልክ ፋይል (content://) ስለተከፈተ ቀጥታ የመጫኛ ሳጥን (Install) ላይመጣ ይችላል።\n\nበ https:// ሊንክ ላይ (ለምሳሌ https://amaranth-avivah-20.tiiny.site ወይም Netlify/GitHub Pages) ከፍተው ይሞክሩ፤ ወይም ከላይ በቀኝ 3 ነጥቦችን (⋮) ነክተው 'Add to Home screen' / 'Create shortcut' ይጠቀሙ።");
+        return;
+      }
+
+      alert("ብራውዘሩ አሁን ቀጥታ Install ሳጥን ባያመጣም ስልክዎ ላይ ለማስቀመጥ፦\n\n• በ Android (Chrome): ከላይ በቀኝ 3 ነጥቦችን (⋮) ነክተው 'Add to Home screen' / 'Install app' / 'Create shortcut' ይምረጡ።\n• በ iPhone (Safari): ከታች ያለውን Share (⬆️) ነክተው 'Add to Home Screen' ይምረጡ።");
+    }
+
+    const defaultItems = [
+      {
+        id: 'item-1',
+        name: 'iPhone 16 Pro Max (256GB)',
+        marketPrice: 145000,
+        entryFee: 20,
+        image: 'https://images.unsplash.com/photo-1695048133142-1a20484d2569?auto=format&fit=crop&w=800&q=80',
+        endTime: Date.now() + (1 * 86400 + 8 * 3600 + 45 * 60) * 1000
+      },
+      {
+        id: 'item-2',
+        name: 'PlayStation 5 Slim Console',
+        marketPrice: 68000,
+        entryFee: 10,
+        image: 'https://images.unsplash.com/photo-1606813907291-d86efa9b94db?auto=format&fit=crop&w=800&q=80',
+        endTime: Date.now() + (0 * 86400 + 14 * 3600 + 20 * 60) * 1000
+      }
+    ];
+
+    const defaultBids = [
+      { id: 'b1', itemId: 'item-1', name: 'አበበ ከበደ', phone: '0911223344', amount: 1, entryFee: 20, status: 'active', time: '10:15 AM' },
+      { id: 'b2', itemId: 'item-1', name: 'ሳራ ተስፋዬ', phone: '0922334455', amount: 2, entryFee: 20, status: 'active', time: '10:22 AM' }
+    ];
+
+    let state = JSON.parse(localStorage.getItem('bekinash_clone_state')) || {
+      siteName: 'የኔ ጨረታ',
+      telebirr: '0944082554',
+      items: defaultItems,
+      bids: defaultBids,
+      myBidIds: []
+    };
+
+    let activeModalItemId = null;
+
+    function saveState() {
+      localStorage.setItem('bekinash_clone_state', JSON.stringify(state));
+    }
+
+    function renameSite() {
+      const name = prompt("የድረ-ገጹን / የአፑን አዲስ ስም ያስገቡ፦", state.siteName);
+      if (name && name.trim()) {
+        state.siteName = name.trim();
+        saveState();
+        renderAll();
+      }
+    }
+
+    function copyTelebirr() {
+      navigator.clipboard?.writeText(state.telebirr);
+      alert("የቴሌብር ቁጥር ተቀድቷል፦ " + state.telebirr);
+    }
+
+    function updateTelebirr() {
+      const val = document.getElementById('adminTelebirrInput').value.trim();
+      if (val) {
+        state.telebirr = val;
+        saveState();
+        renderAll();
+        alert("የቴሌብር ቁጥር ተቀይሯል፦ " + val);
+      }
+    }
+
+    function switchTab(tab) {
+      ['auctions', 'mybids', 'admin'].forEach(t => {
+        document.getElementById('tab-' + t).classList.add('hidden');
+        const nav = document.getElementById('nav-' + t);
+        nav.classList.remove('text-amber-600', 'font-extrabold');
+        nav.classList.add('text-slate-400', 'font-bold');
+      });
+      document.getElementById('tab-' + tab).classList.remove('hidden');
+      const activeNav = document.getElementById('nav-' + tab);
+      activeNav.classList.remove('text-slate-400', 'font-bold');
+      activeNav.classList.add('text-amber-600', 'font-extrabold');
+      renderAll();
+    }
+
+    function formatCountdown(endTime) {
+      const diff = endTime - Date.now();
+      if (diff <= 0) return "ጨረታው ተጠናቋል";
+      const d = Math.floor(diff / 86400000);
+      const h = Math.floor((diff % 86400000) / 3600000);
+      const m = Math.floor((diff % 3600000) / 60000);
+      const s = Math.floor((diff % 60000) / 1000);
+      return `${d}ቀን : ${String(h).padStart(2,'0')}ሰ : ${String(m).padStart(2,'0')}ደ : ${String(s).padStart(2,'0')}ሴ`;
+    }
+
+    function getWinningBid(itemId) {
+      const itemBids = state.bids.filter(b => b.itemId === itemId);
+      const counts = {};
+      itemBids.forEach(b => { counts[b.amount] = (counts[b.amount] || 0) + 1; });
+      const uniqueBids = itemBids.filter(b => counts[b.amount] === 1);
+      if (!uniqueBids.length) return null;
+      uniqueBids.sort((a, b) => a.amount - b.amount);
+      return uniqueBids[0];
+    }
+
+    function renderAll() {
+      document.getElementById('appTitle').textContent = state.siteName;
+      document.getElementById('bannerTelebirr').textContent = state.telebirr;
+      document.getElementById('adminTelebirrInput').value = state.telebirr;
+      updateInstallButtonState();
+
+      const container = document.getElementById('itemsContainer');
+      container.innerHTML = state.items.map(item => {
+        const totalBids = state.bids.filter(b => b.itemId === item.id).length;
+        return `
+          <div class="bg-white rounded-3xl overflow-hidden shadow-sm border border-slate-200">
+            <div class="relative h-48 bg-slate-200">
+              <img src="${item.image}" alt="${item.name}" class="w-full h-full object-cover" />
+              <div class="absolute top-3 left-3 bg-slate-900/85 backdrop-blur text-amber-400 text-xs font-extrabold px-3 py-1.5 rounded-full">
+                ⏱ <span data-countdown="${item.endTime}">${formatCountdown(item.endTime)}</span>
+              </div>
+              <div class="absolute bottom-3 right-3 bg-white/90 text-slate-800 text-[11px] font-bold px-2.5 py-1 rounded-lg">
+                👥 ${totalBids} ተጫራቾች
+              </div>
+            </div>
+            <div class="p-4 space-y-3">
+              <div>
+                <h3 class="font-extrabold text-base text-slate-900">${item.name}</h3>
+                <p class="text-xs text-slate-500">የገበያ ዋጋ፦ <span class="line-through">${Number(item.marketPrice).toLocaleString()} ብር</span></p>
+              </div>
+              <div class="flex items-center justify-between bg-emerald-50 border border-emerald-200 rounded-2xl px-3.5 py-2.5">
+                <div>
+                  <span class="block text-[11px] text-emerald-800 font-bold">የመግቢያ ዋጋ (Entry Fee)</span>
+                  <span class="text-lg font-extrabold text-emerald-700">${item.entryFee} ብር</span>
+                </div>
+                <button onclick="openBidModal('${item.id}')" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm px-5 py-2.5 rounded-xl shadow">
+                  አሁን ተጫረት
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const myBids = state.bids.filter(b => state.myBidIds.includes(b.id));
+      document.getElementById('myBidsCount').textContent = `${myBids.length} ምርጫ`;
+      const myContainer = document.getElementById('myBidsContainer');
+      if (!myBids.length) {
+        myContainer.innerHTML = `<div class="bg-white rounded-2xl p-8 text-center text-xs text-slate-400 border border-slate-200">እስካሁን ምንም ጨረታ አላስገቡም።</div>`;
+      } else {
+        myContainer.innerHTML = myBids.slice().reverse().map(b => {
+          const item = state.items.find(i => i.id === b.itemId);
+          const winner = getWinningBid(b.itemId);
+          const isWinner = winner && winner.id === b.id;
+          const isDup = state.bids.filter(x => x.itemId === b.itemId && x.amount === b.amount).length > 1;
+          let badge = `<span class="bg-amber-100 text-amber-800 px-2 py-0.5 rounded text-[11px] font-bold">ልዩ ዋጋ</span>`;
+          if (isDup || b.status === 'cancelled_duplicate') {
+            badge = `<span class="bg-red-100 text-red-700 px-2 py-0.5 rounded text-[11px] font-bold">❌ ተመርጧል (ተሰርዟል)</span>`;
+          } else if (isWinner) {
+            badge = `<span class="bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded text-[11px] font-bold">🏆 አሸናፊ እጩ</span>`;
+          }
+          return `
+            <div class="bg-white rounded-2xl p-3.5 border border-slate-200 flex items-center justify-between">
+              <div>
+                <p class="font-extrabold text-sm text-slate-900">${item ? item.name : 'ዕቃ'}</p>
+                <p class="text-xs text-slate-500">የመረጡት ዋጋ፦ <strong class="text-slate-900">${b.amount} ብር</strong> • ${b.time}</p>
+              </div>
+              ${badge}
+            </div>
+          `;
+        }).join('');
+      }
+
+      const totalRevenue = state.bids.reduce((sum, b) => sum + Number(b.entryFee || 0), 0);
+      document.getElementById('statRevenue').textContent = `${totalRevenue.toLocaleString()} ብር`;
+      document.getElementById('statTotalBids').textContent = state.bids.length;
+
+      document.getElementById('adminItemsList').innerHTML = state.items.map(item => {
+        const winner = getWinningBid(item.id);
+        return `
+          <div class="border border-slate-200 rounded-xl p-3 space-y-2 bg-slate-50">
+            <div class="flex justify-between items-start">
+              <div>
+                <p class="font-extrabold text-xs text-slate-900">${item.name}</p>
+                <p class="text-[11px] text-slate-500">መግቢያ፦ ${item.entryFee} ብር | ቀሪ፦ <span data-countdown="${item.endTime}">${formatCountdown(item.endTime)}</span></p>
+              </div>
+              <button onclick="deleteItem('${item.id}')" class="text-xs text-red-600 font-bold">🗑 አጥፋ</button>
+            </div>
+            <div class="text-xs bg-white p-2 rounded-lg border border-slate-200">
+              ${winner
+                ? `🏆 <strong>አሁን ያለው አሸናፊ፦</strong> ${winner.name} (${winner.phone}) — <strong>${winner.amount} ብር</strong>`
+                : `⚠️ እስካሁን ልዩ አሸናፊ የለም`}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('adminBidsLog').innerHTML = state.bids.slice().reverse().map(b => {
+        const item = state.items.find(i => i.id === b.itemId);
+        const isDup = state.bids.filter(x => x.itemId === b.itemId && x.amount === b.amount).length > 1;
+        return `
+          <div class="border border-slate-200 rounded-xl p-2.5 text-xs flex justify-between items-center ${isDup ? 'bg-red-50/70' : 'bg-white'}">
+            <div>
+              <p class="font-bold text-slate-900">${b.name} <span class="font-mono text-slate-500">(${b.phone})</span></p>
+              <p class="text-[11px] text-slate-600">${item ? item.name : ''} • <strong>${b.amount} ብር</strong> (መግቢያ ${b.entryFee} ብር)</p>
+            </div>
+            <span class="font-bold text-[11px] ${isDup ? 'text-red-600' : 'text-emerald-700'}">
+              ${isDup ? '❌ ተመርጧል' : '✅ ልዩ'}
+            </span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openBidModal(itemId) {
+      activeModalItemId = itemId;
+      const item = state.items.find(i => i.id === itemId);
+      document.getElementById('modalItemTitle').textContent = item.name;
+      document.getElementById('modalEntryFeeBadge').textContent = `${item.entryFee} ብር`;
+      document.getElementById('modalTelebirrNum').textContent = state.telebirr;
+      document.getElementById('bidAmount').value = '';
+      document.getElementById('bidResultBox').classList.add('hidden');
+      document.getElementById('bidModal').classList.remove('hidden');
+    }
+
+    function closeBidModal() {
+      document.getElementById('bidModal').classList.add('hidden');
+    }
+
+    function submitBid() {
+      const name = document.getElementById('bidderName').value.trim();
+      const phone = document.getElementById('bidderPhone').value.trim();
+      const amount = parseInt(document.getElementById('bidAmount').value, 10);
+      const item = state.items.find(i => i.id === activeModalItemId);
+
+      if (!name || !phone || !amount || amount < 1) {
+        alert("እባክዎ ስምዎን፣ ስልክ ቁጥርዎን እና የሚመርጡትን ብር በትክክል ያስገቡ!");
+        return;
+      }
+
+      const alreadyTaken = state.bids.some(b => b.itemId === item.id && b.amount === amount);
+      const newBid = {
+        id: 'bid-' + Date.now(),
+        itemId: item.id,
+        name,
+        phone,
+        amount,
+        entryFee: item.entryFee,
+        status: alreadyTaken ? 'cancelled_duplicate' : 'active',
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      };
+
+      state.bids.push(newBid);
+      state.myBidIds.push(newBid.id);
+      saveState();
+      renderAll();
+
+      const resBox = document.getElementById('bidResultBox');
+      resBox.classList.remove('hidden', 'bg-red-100', 'text-red-800', 'border-red-300', 'bg-emerald-100', 'text-emerald-800', 'border-emerald-300');
+      if (alreadyTaken) {
+        resBox.classList.add('bg-red-100', 'text-red-800', 'border', 'border-red-300');
+        resBox.innerHTML = `❌ <strong>ተመርጧል — ጨረታዎ ወዲያውኑ ተሰርዟል!</strong><br><span class="text-xs font-normal">${amount} ብር ቀድሞ በሌላ ሰው ስለተመረጠ ከውድድር ውጭ ሆኗል። ሌላ ቁጥር ይሞክሩ።</span>`;
+      } else {
+        resBox.classList.add('bg-emerald-100', 'text-emerald-800', 'border', 'border-emerald-300');
+        resBox.innerHTML = `✅ <strong>ተመዝግቧል!</strong> ${amount} ብር እስካሁን ማንም ያልመረጠው <strong>ልዩ ዋጋ</strong> ነው።`;
+      }
+    }
+
+    function unlockAdmin() {
+      const pin = document.getElementById('adminPinInput').value;
+      if (pin === '1234') {
+        document.getElementById('adminLock').classList.add('hidden');
+        document.getElementById('adminPanel').classList.remove('hidden');
+        renderAll();
+      } else {
+        alert("የተሳሳተ PIN ኮድ! (ነባሪ ኮድ: 1234)");
+      }
+    }
+
+    function addNewItem() {
+      const name = document.getElementById('newItemName').value.trim();
+      const marketPrice = Number(document.getElementById('newItemMarketPrice').value) || 10000;
+      const entryFee = Number(document.getElementById('newItemEntryFee').value) || 5;
+      const days = Number(document.getElementById('newItemDays').value) || 0;
+      const hours = Number(document.getElementById('newItemHours').value) || 0;
+      const mins = Number(document.getElementById('newItemMins').value) || 0;
+      const fileInput = document.getElementById('newItemFile');
+      const urlInput = document.getElementById('newItemImgUrl').value.trim();
+
+      if (!name) {
+        alert("እባክዎ የዕቃውን ስም ያስገቡ!");
+        return;
+      }
+
+      const durationMs = (days * 86400 + hours * 3600 + mins * 60) * 1000;
+      const finishAdd = (imgSrc) => {
+        state.items.unshift({
+          id: 'item-' + Date.now(),
+          name,
+          marketPrice,
+          entryFee,
+          image: imgSrc || 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=800&q=80',
+          endTime: Date.now() + (durationMs > 0 ? durationMs : 3600000)
+        });
+        saveState();
+        renderAll();
+        document.getElementById('newItemName').value = '';
+        alert("ዕቃው በተሳካ ሁኔታ ተለጥፏል!");
+        switchTab('auctions');
+      };
+
+      if (fileInput.files && fileInput.files[0]) {
+        const reader = new FileReader();
+        reader.onload = (e) => finishAdd(e.target.result);
+        reader.readAsDataURL(fileInput.files[0]);
+      } else {
+        finishAdd(urlInput);
+      }
+    }
+
+    function deleteItem(id) {
+      if (confirm("ይህን ዕቃ መሰረዝ ይፈልጋሉ?")) {
+        state.items = state.items.filter(i => i.id !== id);
+        saveState();
+        renderAll();
+      }
+    }
+
+    function clearAllData() {
+      if (confirm("ሁሉንም የተጫራቾች መረጃ ማጽዳት ይፈልጋሉ?")) {
+        state.bids = [];
+        state.myBidIds = [];
+        saveState();
+        renderAll();
+      }
+    }
+
+    setInterval(() => {
+      document.querySelectorAll('[data-countdown]').forEach(el => {
+        el.textContent = formatCountdown(Number(el.getAttribute('data-countdown')));
+      });
+    }, 1000);
+
+    renderAll();
+  </script>
+</body>
+</html>
