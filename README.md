@@ -1,2 +1,2 @@
-# yena-chereta
+# index.html
 በትንሽ ብር ይጫረቱ
